@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Reglas para la colección de usuarios
+    match /users/{userId} {
+      // Solo usuarios autenticados pueden leer y escribir sus propios datos
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Los administradores pueden leer todos los usuarios
+      allow read: if request.auth != null && 
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    
+    // Reglas para la colección de administradores
+    match /admins/{adminId} {
+      // Solo usuarios autenticados pueden leer
+      allow read: if request.auth != null;
+      // Solo el propio admin puede escribir sus datos
+      allow write: if request.auth != null && request.auth.uid == adminId;
+    }
+    
+    // Reglas para la colección de estudiantes
+    match /students/{studentId} {
+      // Solo usuarios autenticados (administradores) pueden leer y escribir
+      allow read, write: if request.auth != null;
+    }
+    
+    // Reglas para la colección de subastas
+    match /auctions/{auctionId} {
+      // Solo usuarios autenticados pueden leer
+      allow read: if request.auth != null;
+      // Solo usuarios autenticados pueden escribir (para pujas)
+      allow write: if request.auth != null;
+    }
+    
+    // Reglas para la colección de tareas (si se implementa)
+    match /tasks/{taskId} {
+      // Solo usuarios autenticados pueden leer y escribir
+      allow read, write: if request.auth != null;
+    }
+    
+    // Regla por defecto: denegar todo lo demás
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
